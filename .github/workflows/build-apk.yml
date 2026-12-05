@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'abdulfattah-islamic-widgets-source.zip'
+      - 'abdulfattah-islamic-widgets-redesigned.zip'
       - '.github/workflows/build-apk.yml'
 
 jobs:
@@ -31,10 +31,10 @@ jobs:
 
       - name: Extract project
         run: |
-          test -f abdulfattah-islamic-widgets-source.zip
+          test -f abdulfattah-islamic-widgets-redesigned.zip
 
           mkdir -p extracted
-          unzip -q abdulfattah-islamic-widgets-source.zip -d extracted
+          unzip -q abdulfattah-islamic-widgets-redesigned.zip -d extracted
 
           SETTINGS_FILE="$(find "$GITHUB_WORKSPACE/extracted" -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)"
 

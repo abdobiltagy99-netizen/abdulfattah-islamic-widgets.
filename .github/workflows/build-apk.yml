@@ -1,4 +1,5 @@
 
+
 name: Build Android APK
 
 on:
@@ -23,7 +24,9 @@ jobs:
           java-version: '17'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
       - name: Extract project
         run: |
@@ -37,7 +40,7 @@ jobs:
 
       - name: Build APK
         run: |
-          PROJECT_DIR="$(dirname "$(find extracted -type f -name settings.gradle -o -name settings.gradle.kts | head -n 1)")"
+          PROJECT_DIR="$(dirname "$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)")"
           test -n "$PROJECT_DIR"
           cd "$PROJECT_DIR"
           gradle assembleDebug

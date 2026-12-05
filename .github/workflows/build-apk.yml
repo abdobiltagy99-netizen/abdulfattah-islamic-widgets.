@@ -1,5 +1,4 @@
 
-
 name: Build Android APK
 
 on:
@@ -26,27 +25,58 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools'
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
       - name: Extract project
         run: |
-          mkdir extracted
+          test -f abdulfattah-islamic-widgets-source.zip
+          mkdir -p extracted
           unzip -q abdulfattah-islamic-widgets-source.zip -d extracted
+
+          PROJECT_DIR="$(dirname "$(find "$GITHUB_WORKSPACE/extracted" -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit)")"
+
+          test -n "$PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
+      - name: Align Java and Kotlin targets
+        run: |
+          cat > "$RUNNER_TEMP/align-targets.gradle" <<'EOF'
+          allprojects {
+              afterEvaluate {
+                  def androidExtension = extensions.findByName("android")
+
+                  if (androidExtension != null) {
+                      androidExtension.compileOptions {
+                          sourceCompatibility JavaVersion.VERSION_17
+                          targetCompatibility JavaVersion.VERSION_17
+                      }
+                  }
+
+                  tasks.configureEach { task ->
+                      if (task.class.name.contains("KotlinCompile")) {
+                          task.kotlinOptions.jvmTarget = "17"
+                      }
+                  }
+              }
+          }
+          EOF
+
       - name: Build APK
         run: |
-          PROJECT_DIR="$(dirname "$(find extracted -type f \( -name settings.gradle -o -name settings.gradle.kts \) | head -n 1)")"
-          test -n "$PROJECT_DIR"
           cd "$PROJECT_DIR"
-          gradle assembleDebug
+          gradle -I "$RUNNER_TEMP/align-targets.gradle" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: abdulfattah-widgets-apk
           path: extracted/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
